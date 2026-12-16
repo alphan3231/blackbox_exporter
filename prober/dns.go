@@ -193,7 +193,7 @@ func ProbeDNS(ctx context.Context, target string, module config.Module, registry
 		} else {
 			port = "53"
 		}
-		targetAddr = target
+		targetAddr = unbracketIPv6(target)
 	}
 	ip, lookupTime, err := chooseProtocol(ctx, module.DNS.IPProtocol, module.DNS.IPProtocolFallback, targetAddr, registry, logger)
 	if err != nil {

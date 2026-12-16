@@ -655,3 +655,26 @@ func TestDNSMetrics(t *testing.T) {
 
 	checkMetrics(expectedMetrics, mfs, t)
 }
+
+func TestDNSBracketedIPv6TargetWithoutPort(t *testing.T) {
+	module := config.Module{
+		Timeout: time.Second,
+		DNS: config.DNSProbe{
+			IPProtocol:         "ip6",
+			IPProtocolFallback: false,
+			QueryName:          "example.com",
+			TransportProtocol:  "udp",
+		},
+	}
+	registry := prometheus.NewRegistry()
+	testCTX, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	// Nothing listens on port 53, so the query itself fails. The target must
+	// still be resolved as the IPv6 literal ::1 instead of a host name.
+	ProbeDNS(testCTX, "[::1]", module, registry, promslog.NewNopLogger())
+	mfs, err := registry.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkRegistryResults(map[string]float64{"probe_ip_protocol": 6}, mfs, t)
+}

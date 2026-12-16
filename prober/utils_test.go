@@ -439,3 +439,27 @@ func checkAbsentMetrics(absent []string, mfs []*dto.MetricFamily, t *testing.T) 
 		}
 	}
 }
+
+func TestUnbracketIPv6(t *testing.T) {
+	tests := []struct {
+		target string
+		want   string
+	}{
+		{"[2001:db8::1]", "2001:db8::1"},
+		{"[::1]", "::1"},
+		{"[fe80::1%eth0]", "fe80::1%eth0"},
+		{"2001:db8::1", "2001:db8::1"},
+		{"[2001:db8::1]:53", "[2001:db8::1]:53"},
+		{"[192.0.2.1]", "[192.0.2.1]"},
+		{"[example.com]", "[example.com]"},
+		{"example.com", "example.com"},
+		{"[]", "[]"},
+		{"[", "["},
+		{"", ""},
+	}
+	for _, test := range tests {
+		if got := unbracketIPv6(test.target); got != test.want {
+			t.Errorf("unbracketIPv6(%q) = %q, want %q", test.target, got, test.want)
+		}
+	}
+}

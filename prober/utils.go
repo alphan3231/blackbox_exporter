@@ -19,6 +19,7 @@ import (
 	"hash/fnv"
 	"log/slog"
 	"net"
+	"net/netip"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -27,6 +28,19 @@ import (
 var protocolToGauge = map[string]float64{
 	"ip4": 4,
 	"ip6": 6,
+}
+
+// unbracketIPv6 returns the address inside a bracketed IPv6 literal without a
+// port, such as "[2001:db8::1]". Any other target is returned unchanged.
+func unbracketIPv6(target string) string {
+	if len(target) < 2 || target[0] != '[' || target[len(target)-1] != ']' {
+		return target
+	}
+	inner := target[1 : len(target)-1]
+	if addr, err := netip.ParseAddr(inner); err == nil && addr.Is6() {
+		return inner
+	}
+	return target
 }
 
 // Returns the IP for the IPProtocol and lookup time.
